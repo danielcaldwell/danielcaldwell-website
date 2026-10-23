@@ -687,12 +687,6 @@
 			/* A new game throws away the one in progress, so ask first — with a quote
 			   about spending time — and only deal again if the player confirms. */
 			confirmNewGame() {
-				/* Only interrupt with the prompt when there is a game in progress to lose;
-				   a fresh deal or a finished game just starts over without asking. */
-				if (this.game.moves === 0 || this.game.isWon()) {
-					this.startNewGame();
-					return;
-				}
 				const pick = NEW_GAME_QUOTES[Math.floor(Math.random() * NEW_GAME_QUOTES.length)];
 				this.confirmQuote.textContent = `“${pick.quote}” — ${pick.author}`;
 				this.confirmModal.hidden = false;
