@@ -110,8 +110,7 @@
 						<div class="sol-win-title">You win!</div>
 						<div class="sol-win-detail" id="winDetail"></div>
 						<div class="sol-win-actions">
-							<button type="button" class="sol-btn" id="winNewGameBtn">New Game</button>
-							<button type="button" class="sol-btn" id="winCancelBtn">Cancel</button>
+							<button type="button" class="sol-btn" id="winCancelBtn">Close</button>
 						</div>
 					</div>
 				</div>
@@ -658,7 +657,6 @@
 
 			bindEvents() {
 				document.getElementById('newGameBtn').addEventListener('click', () => this.startNewGame());
-				document.getElementById('winNewGameBtn').addEventListener('click', () => this.startNewGame());
 				document.getElementById('winCancelBtn').addEventListener('click', () => this.dismissWin());
 				this.undoBtn.addEventListener('click', () => this.handleUndo());
 				this.autoBtn.addEventListener('click', () => this.startAutoFinish());
