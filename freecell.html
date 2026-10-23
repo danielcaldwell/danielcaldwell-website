@@ -672,17 +672,19 @@
 					if (event.key === 'Escape' && !this.rulesModal.hidden) this.closeRules();
 				});
 
+				/* Suppress the native menu so holding the right button can peek instead;
+				   the peek itself is driven by pointerdown/pointerup below. */
 				this.board.addEventListener('contextmenu', (event) => {
-					const cardElement = event.target.closest('.sol-card');
-					if (!cardElement) return;
-					event.preventDefault();
-					this.peekCard(cardElement);
+					if (event.target.closest('.sol-card')) event.preventDefault();
 				});
 
 				this.board.addEventListener('pointerdown', (event) => this.onPointerDown(event));
 				window.addEventListener('pointermove', (event) => this.onPointerMove(event));
 				window.addEventListener('pointerup', (event) => this.onPointerUp(event));
-				window.addEventListener('pointercancel', () => this.cancelDrag());
+				window.addEventListener('pointercancel', () => {
+					this.clearPeek();
+					this.cancelDrag();
+				});
 
 				/* Late-loading styles can shift the board down after the first paint,
 				   which leaves the measured room for the fan out of date. */
@@ -738,6 +740,15 @@
 			onPointerDown(event) {
 				if (this.drag) return;
 				this.clearPeek();
+				/* Right mouse button: lift the card only while the button is held. */
+				if (event.pointerType === 'mouse' && event.button === 2) {
+					const card = event.target.closest('.sol-card');
+					if (card) {
+						event.preventDefault();
+						this.peekCard(card);
+					}
+					return;
+				}
 				if (event.button !== 0 && event.pointerType === 'mouse') return;
 				const cardElement = event.target.closest('.sol-card');
 				if (!cardElement) return;
@@ -771,6 +782,10 @@
 			}
 
 			onPointerUp(event) {
+				/* Releasing the right button drops the peek lift. */
+				if (this.peekEl && (event.pointerType !== 'mouse' || event.button === 2)) {
+					this.clearPeek();
+				}
 				if (!this.drag || event.pointerId !== this.drag.pointerId) return;
 				const drag = this.drag;
 				if (!drag.active) {
