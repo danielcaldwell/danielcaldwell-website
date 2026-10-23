@@ -1685,6 +1685,19 @@ a.pager-item:hover {
     text-align: left;
 }
 
+.sol-confirm-quote {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    font-style: italic;
+    max-width: 32rem;
+}
+
+.sol-confirm-ask {
+    margin: 0;
+    font-weight: bold;
+}
+
 /* Double-deck FreeCell. The cards, slots, drag layer, toolbar and win panel are
    the solitaire styles above — only the board layout differs, since ten columns,
    eight free cells and eight foundations need a wider, tighter grid. */

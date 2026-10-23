@@ -257,3 +257,17 @@ quotes.push(new QuoteInfo( 'N6o7k6JF_W', "SonOfABitch!", "Harry Vanderspeigle", 
 quotes.push(new QuoteInfo( 'Tr4pPrn8Lq', "It's better to be pruned to grow than cut up to burn!!!", "John Trapp", '2026-06-19'));
 quotes.push(new QuoteInfo( "gzqnuK2upP", "Everyone is awful.", "Bob Belcher", '2026-07-07'));
 quotes.push(new QuoteInfo( "cxPlFiBUNa", "I hate to interrupt this trip down who gives a shit lane…", "Sheriff Mike Thomas", "2021-03-10"));
+
+quotes.push(new QuoteInfo( "HkLmA4yfGO", "We have two lives, and the second begins when we realize we only have one.", "Confucius", '2026-10-22'));
+quotes.push(new QuoteInfo( "9t9zQ_U2OK", "It is not that we have a short time to live, but that we waste a lot of it.", "Seneca", '2026-10-22'));
+quotes.push(new QuoteInfo( "VdQ2xdC2KC", "The price of anything is the amount of life you exchange for it.", "Henry David Thoreau", '2026-10-22'));
+quotes.push(new QuoteInfo( "J_Jaw_BQyE", "Lost time is never found again.", "Benjamin Franklin", '2026-10-22'));
+quotes.push(new QuoteInfo( "vPbCaKuVXt", "The way we spend our days is, of course, the way we spend our lives.", "Annie Dillard", '2026-10-22'));
+quotes.push(new QuoteInfo( "jiL67m0Nqq", "While we are postponing, life speeds by.", "Seneca", '2026-10-22'));
+quotes.push(new QuoteInfo( "BwYdIjaaOR", "Routine is a ground to stand on, a wall to lean against... but it is a prison too.", "G.K. Chesterton", '2026-10-22'));
+quotes.push(new QuoteInfo( "vYBhChFe2U", "The loop of habit is too weak to be felt until it is too strong to be broken.", "Samuel Johnson", '2026-10-22'));
+quotes.push(new QuoteInfo( "zgZ_bOaEuS", "The most basic human desire is to escape from reality.", "Arthur Schopenhauer", '2026-10-22'));
+quotes.push(new QuoteInfo( "c9ZJMpSGHM", "Most men lead lives of quiet desperation and go to the grave with the song still in them.", "Henry David Thoreau", '2026-10-22'));
+quotes.push(new QuoteInfo( "o9BzHSsr9P", "Beware the barrenness of a busy life.", "Socrates", '2026-10-22'));
+quotes.push(new QuoteInfo( "hdQ52Pa_rQ", "You have power over your mind - not outside events. Realize this, and you will find strength.", "Marcus Aurelius", '2026-10-22'));
+quotes.push(new QuoteInfo( "DbbkQHrBjr", "Our days are numbered, and we spend them counting things that don't matter.", "Unknown", '2026-10-22'));

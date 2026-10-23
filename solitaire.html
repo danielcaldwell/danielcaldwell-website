@@ -104,10 +104,39 @@
 				<button type="button" class="sol-btn" id="rulesCloseBtn">Close</button>
 			</div>
 		</div>
+
+		<div class="sol-modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+			<div class="sol-modal-panel">
+				<h2 class="sol-modal-title" id="confirmTitle">Start a new game?</h2>
+				<blockquote class="sol-confirm-quote" id="confirmQuote"></blockquote>
+				<p class="sol-confirm-ask">Are you sure?</p>
+				<div class="sol-win-actions">
+					<button type="button" class="sol-btn" id="confirmYesBtn">Yes</button>
+					<button type="button" class="sol-btn" id="confirmNoBtn">No</button>
+				</div>
+			</div>
+		</div>
 	</div>
 
 	<script>
 		const SUITS = ['s', 'h', 'd', 'c'];
+		/* Shown in the confirmation prompt when starting a new game, as a small nudge
+		   about where the time goes before abandoning the one in progress. */
+		const NEW_GAME_QUOTES = [
+			{ quote: 'We have two lives, and the second begins when we realize we only have one.', author: 'Confucius' },
+			{ quote: 'It is not that we have a short time to live, but that we waste a lot of it.', author: 'Seneca' },
+			{ quote: 'The price of anything is the amount of life you exchange for it.', author: 'Henry David Thoreau' },
+			{ quote: 'Lost time is never found again.', author: 'Benjamin Franklin' },
+			{ quote: 'The way we spend our days is, of course, the way we spend our lives.', author: 'Annie Dillard' },
+			{ quote: 'While we are postponing, life speeds by.', author: 'Seneca' },
+			{ quote: 'Routine is a ground to stand on, a wall to lean against... but it is a prison too.', author: 'G.K. Chesterton' },
+			{ quote: 'The loop of habit is too weak to be felt until it is too strong to be broken.', author: 'Samuel Johnson' },
+			{ quote: 'The most basic human desire is to escape from reality.', author: 'Arthur Schopenhauer' },
+			{ quote: 'Most men lead lives of quiet desperation and go to the grave with the song still in them.', author: 'Henry David Thoreau' },
+			{ quote: 'Beware the barrenness of a busy life.', author: 'Socrates' },
+			{ quote: 'You have power over your mind - not outside events. Realize this, and you will find strength.', author: 'Marcus Aurelius' },
+			{ quote: "Our days are numbered, and we spend them counting things that don't matter.", author: 'Unknown' }
+		];
 		/* Foundations fill in this suit order — hearts, spades, diamonds, clubs —
 		   so an auto-played ace has a home slot rather than landing in the first
 		   free foundation. */
@@ -440,6 +469,8 @@
 				this.winOverlay = document.getElementById('winOverlay');
 				this.winDetail = document.getElementById('winDetail');
 				this.rulesModal = document.getElementById('rulesModal');
+				this.confirmModal = document.getElementById('confirmModal');
+				this.confirmQuote = document.getElementById('confirmQuote');
 				this.dragLayer = null;
 				this.drag = null;
 				this.seconds = 0;
@@ -653,8 +684,28 @@
 				this.rulesModal.hidden = true;
 			}
 
+			/* A new game throws away the one in progress, so ask first — with a quote
+			   about spending time — and only deal again if the player confirms. */
+			confirmNewGame() {
+				const pick = NEW_GAME_QUOTES[Math.floor(Math.random() * NEW_GAME_QUOTES.length)];
+				this.confirmQuote.textContent = `“${pick.quote}” — ${pick.author}`;
+				this.confirmModal.hidden = false;
+			}
+
+			closeConfirm() {
+				this.confirmModal.hidden = true;
+			}
+
 			bindEvents() {
-				document.getElementById('newGameBtn').addEventListener('click', () => this.startNewGame());
+				document.getElementById('newGameBtn').addEventListener('click', () => this.confirmNewGame());
+				document.getElementById('confirmYesBtn').addEventListener('click', () => {
+					this.closeConfirm();
+					this.startNewGame();
+				});
+				document.getElementById('confirmNoBtn').addEventListener('click', () => this.closeConfirm());
+				this.confirmModal.addEventListener('click', (event) => {
+					if (event.target === this.confirmModal) this.closeConfirm();
+				});
 				document.getElementById('winCancelBtn').addEventListener('click', () => this.dismissWin());
 				this.undoBtn.addEventListener('click', () => this.handleUndo());
 				this.autoBtn.addEventListener('click', () => this.startAutoFinish());
@@ -665,7 +716,9 @@
 					if (event.target === this.rulesModal) this.closeRules();
 				});
 				document.addEventListener('keydown', (event) => {
-					if (event.key === 'Escape' && !this.rulesModal.hidden) this.closeRules();
+					if (event.key !== 'Escape') return;
+					if (!this.rulesModal.hidden) this.closeRules();
+					if (!this.confirmModal.hidden) this.closeConfirm();
 				});
 
 				this.board.addEventListener('contextmenu', (event) => {
