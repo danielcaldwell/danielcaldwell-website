@@ -431,6 +431,23 @@
 		}
 	};
 
+	// Turn a snowman's face toward the cursor. Offsets are in head radii: the
+	// face slides across the head, and the carrot's tip swings around.
+	const FACE_REST = { x: 0, y: 0, tipX: 0.75, tipY: 0.05 };
+	const lookAtCursor = (head, dt) => {
+		head.face = head.face || { ...FACE_REST };
+		if (lastPx === null) return;
+		const dx = lastPx - head.x;
+		const dy = lastPy - head.y;
+		const reach = Math.hypot(dx, dy) + head.r * 2; // eases to straight ahead up close
+		const lx = dx / reach;
+		const ly = dy / reach;
+		// Less room below, where the scarf is.
+		const target = { x: lx * 0.2, y: ly * (ly < 0 ? 0.14 : 0.06), tipX: lx * 0.75, tipY: ly * (ly < 0 ? 0.3 : 0.6) };
+		const ease = 1 - 0.85 ** dt;
+		for (const k of Object.keys(target)) head.face[k] += (target[k] - head.face[k]) * ease;
+	};
+
 	const moveBalls = (dt) => {
 		for (const b of [...balls]) {
 			if (b === held || b.on) continue;
@@ -469,6 +486,8 @@
 				b.x += (b.on.x - b.x) * ease;
 				b.y += (b.on.y - (b.on.r + b.r) * 0.8 - b.y) * ease;
 			}
+			const all = stackFrom(base);
+			if (all.length === STACK_LIMIT) lookAtCursor(all[STACK_LIMIT - 1], dt);
 		}
 	};
 
@@ -549,16 +568,26 @@
 		ctx.fill();
 		ctx.fillRect(head.x + r * 0.3, neck, r * 0.32 * pop, r * 0.85 * pop);
 
-		for (const side of [-1, 1]) dot(head.x + side * r * 0.33, head.y - r * 0.2, r * 0.1 * pop, coal);
+		const face = head.face || FACE_REST;
+		const fx = head.x + face.x * r;
+		const fy = head.y + face.y * r;
+		for (const side of [-1, 1]) dot(fx + side * r * 0.33, fy - r * 0.2, r * 0.1 * pop, coal);
 		for (let i = -2; i <= 2; i++) {
-			dot(head.x + i * r * 0.16, head.y + r * (0.5 - 0.035 * i * i), r * 0.055 * pop, coal);
+			dot(fx + i * r * 0.16, fy + r * (0.5 - 0.035 * i * i), r * 0.055 * pop, coal);
 		}
-		// Carrot
-		ctx.fillStyle = '#e8833a';
+		// Carrot; pointing at the viewer, it shortens to its round end.
+		const carrot = '#e8833a';
+		const noseY = fy + r * 0.07;
+		const length = Math.hypot(face.tipX, face.tipY);
+		const angle = Math.atan2(face.tipY, face.tipX);
+		const px = -Math.sin(angle) * r * 0.13;
+		const py = Math.cos(angle) * r * 0.13;
+		dot(fx, noseY, r * 0.13 * clamp01((0.75 - length) * 12) * pop, carrot);
+		ctx.fillStyle = carrot;
 		ctx.beginPath();
-		ctx.moveTo(head.x, head.y - r * 0.06);
-		ctx.lineTo(head.x + r * 0.75 * pop, head.y + r * 0.12);
-		ctx.lineTo(head.x, head.y + r * 0.2);
+		ctx.moveTo(fx - px, noseY - py);
+		ctx.lineTo(fx + face.tipX * r * pop, noseY + face.tipY * r * pop);
+		ctx.lineTo(fx + px, noseY + py);
 		ctx.fill();
 
 		// Hat drops into place
