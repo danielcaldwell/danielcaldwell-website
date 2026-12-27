@@ -86,7 +86,7 @@
 	const COL_W = 8;              // px per heightmap column
 	const BASELINE = 10;          // px of drift present from the start
 	const FILL_FRACTION = 0.38;   // the tallest drift peaks at this much of the viewport height
-	const GROWTH_PER_SEC = 1.5;   // px/second the tallest drift rises
+	const GROWTH_PER_SEC = 0.75;  // px/second the tallest drift rises
 	const SETTLE = 0.8;           // px/frame a heap relaxes back down toward the cap
 	const GRAVITY = 0.16;         // for tossed chunks
 	let cols = 0;
