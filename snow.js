@@ -1,6 +1,7 @@
 // Seasonal snow: drifting flakes, a drift that piles up along the bottom of the
 // viewport, and a cursor you can plow through the drift with — sweep the mouse
 // along the bottom and the snow flattens and tosses up chunks that fall back.
+// Gusts of wind and the odd flurry blow the falling snow around.
 // Self-contained — every page just needs <script src="snow.js">.
 //
 // - Active only December 1 – January 31. Outside that window nothing renders and
@@ -85,7 +86,7 @@
 	const COL_W = 8;              // px per heightmap column
 	const BASELINE = 10;          // px of drift present from the start
 	const FILL_FRACTION = 0.38;   // the tallest drift peaks at this much of the viewport height
-	const GROWTH_PER_SEC = 3;     // px/second the tallest drift rises
+	const GROWTH_PER_SEC = 1.5;   // px/second the tallest drift rises
 	const SETTLE = 0.8;           // px/frame a heap relaxes back down toward the cap
 	const GRAVITY = 0.16;         // for tossed chunks
 	let cols = 0;
@@ -125,7 +126,87 @@
 			phase: Math.random() * Math.PI * 2,
 			sway: 0.4 + Math.random() * 0.9,
 			alpha: 0.4 + Math.random() * 0.45,
+			catch: 0.6 + Math.random() * 0.8, // how readily the wind carries it
+			vx: 0, // velocity picked up from the cursor
+			vy: 0,
 		};
+	};
+
+	// --- Wind --------------------------------------------------------------
+	// Now and then a gust shoves the snow sideways. Every few gusts is a flurry:
+	// a stronger blow that also sweeps a crowd of extra flakes in from one side.
+	const GUST_GAP = [7, 16];       // seconds of calm between gusts
+	const GUST_SPEED = [1.5, 3.5];  // px/frame at the peak
+	const GUST_LENGTH = [2, 4];     // seconds
+	const FLURRY_CHANCE = 0.25;     // share of gusts that are flurries
+	const FLURRY_SPEED = [6, 9];
+	const FLURRY_LENGTH = [4, 5.5];
+	const FLURRY_DENSITY = 1.6;     // extra flakes, relative to the usual number
+	const between = ([lo, hi]) => lo + Math.random() * (hi - lo);
+
+	let wind = 0;       // px/frame, positive blows right
+	let gust = null;    // { speed, length, age, toSpawn, spawnRate }
+	let calm = between(GUST_GAP);
+	let flurryFlakes = []; // extras: they land or blow away, and aren't replaced
+
+	const updateWind = (dt) => {
+		const secs = dt / 60;
+		if (!gust) {
+			calm -= secs;
+			if (calm > 0) return;
+			const flurry = Math.random() < FLURRY_CHANCE;
+			const dir = Math.random() < 0.5 ? -1 : 1;
+			const length = between(flurry ? FLURRY_LENGTH : GUST_LENGTH);
+			const count = flurry ? flakeTarget() * FLURRY_DENSITY : 0;
+			gust = {
+				speed: dir * between(flurry ? FLURRY_SPEED : GUST_SPEED),
+				length,
+				age: 0,
+				toSpawn: count,
+				spawnRate: count / (length * 0.5), // all in during the first half
+			};
+		}
+		gust.age += secs;
+		const t = gust.age / gust.length;
+		if (t >= 1) {
+			gust = null;
+			wind = 0;
+			calm = between(GUST_GAP);
+			return;
+		}
+		// Whoosh: builds quickly, dies away slowly.
+		const swell = t < 0.25 ? t / 0.25 : (1 - t) / 0.75;
+		wind = gust.speed * swell * swell * (3 - 2 * swell);
+
+		let n = Math.min(gust.toSpawn, gust.spawnRate * secs);
+		gust.toSpawn -= n;
+		n = Math.floor(n + Math.random()); // carry fractions as odds
+		for (let i = 0; i < n; i++) {
+			const f = makeFlake(false);
+			f.x = gust.speed > 0 ? -5 - Math.random() * 60 : width + 5 + Math.random() * 60;
+			f.y = Math.random() * height * 0.7 - height * 0.1;
+			flurryFlakes.push(f);
+		}
+	};
+
+	// --- Cursor breeze -----------------------------------------------------
+	// Moving the cursor gently drags nearby falling flakes along with it.
+	const BREEZE_R = 110;
+	const BREEZE_MAX = 2.5; // px/frame
+
+	const stirFlakes = (px, py, dx, dy) => {
+		const lenSq = dx * dx + dy * dy;
+		if (!lenSq) return;
+		const limit = (v) => Math.max(-BREEZE_MAX, Math.min(BREEZE_MAX, v));
+		for (const f of [...flakes, ...flurryFlakes]) {
+			// Distance to the path just travelled, so fast swipes don't skip flakes.
+			const t = Math.max(0, Math.min(1, ((f.x - px + dx) * dx + (f.y - py + dy) * dy) / lenSq));
+			const dist = Math.hypot(f.x - (px - dx + dx * t), f.y - (py - dy + dy * t));
+			if (dist >= BREEZE_R) continue;
+			const pull = (1 - dist / BREEZE_R) * 0.05;
+			f.vx = limit(f.vx + dx * pull);
+			f.vy = limit(f.vy + dy * pull);
+		}
 	};
 
 	const resample = (src, n) => {
@@ -288,6 +369,7 @@
 		for (let s = 1; s <= steps; s++) {
 			brushAt(lastPx + (dx * s) / steps, lastPy + (dy * s) / steps, dx);
 		}
+		stirFlakes(px, py, dx, dy);
 		lastPx = px;
 		lastPy = py;
 	};
@@ -305,26 +387,39 @@
 		ctx.clearRect(0, 0, width, height);
 		const colorBase = flakeColor();
 
-		// Falling flakes
-		for (const f of flakes) {
-			f.phase += 0.01 * f.sway * dt;
-			f.x += Math.sin(f.phase) * f.drift * dt;
-			f.y += f.speed * dt;
+		updateWind(dt);
 
+		// Falling flakes. moveFlake returns true once a flake has landed.
+		const drag = 0.96 ** dt;
+		const moveFlake = (f) => {
+			f.vx *= drag;
+			f.vy *= drag;
+			f.phase += 0.01 * f.sway * dt;
+			f.x += (Math.sin(f.phase) * f.drift + wind * f.catch + f.vx) * dt;
+			f.y += (f.speed + f.vy) * dt;
 			const col = Math.max(0, Math.min(cols - 1, Math.floor(f.x / COL_W)));
-			if (f.y + f.r >= height - heights[col]) {
-				heights[col] += f.r * 0.6; // small local bump; the bulk comes from steady growth
+			if (f.y + f.r < height - heights[col]) return false;
+			// Small local bump; the bulk of the drift comes from steady growth.
+			if (f.x >= 0 && f.x <= width) heights[col] += f.r * 0.6;
+			return true;
+		};
+		const drawFlake = (f) => {
+			ctx.beginPath();
+			ctx.fillStyle = colorBase + f.alpha + ')';
+			ctx.ellipse(f.x, f.y, f.r, f.r * 0.65, f.phase, 0, Math.PI * 2);
+			ctx.fill();
+		};
+		for (const f of flakes) {
+			if (moveFlake(f)) {
 				Object.assign(f, makeFlake(true));
 				continue;
 			}
 			if (f.x < -10) f.x = width + 10;
 			else if (f.x > width + 10) f.x = -10;
-
-			ctx.beginPath();
-			ctx.fillStyle = colorBase + f.alpha + ')';
-			ctx.ellipse(f.x, f.y, f.r, f.r * 0.65, f.phase, 0, Math.PI * 2);
-			ctx.fill();
+			drawFlake(f);
 		}
+		flurryFlakes = flurryFlakes.filter((f) => !moveFlake(f) && f.x > -80 && f.x < width + 80);
+		flurryFlakes.forEach(drawFlake);
 
 		// Tossed chunks: arc up, fall, land back into the drift.
 		for (let i = chunks.length - 1; i >= 0; i--) {
@@ -340,13 +435,13 @@
 		}
 
 		// Each spot grows in proportion to its place in the drift profile, so mounds
-		// take shape from the first flakes. Slow gusts vary where snow lands.
+		// take shape from the first flakes. A slow ripple varies where snow lands.
 		const next = new Float32Array(cols);
 		for (let i = 0; i < cols; i++) {
 			const cap = height * FILL_FRACTION * profile[i];
-			const gust = 1 + 0.7 * Math.sin(i * 0.09 + now * 0.0004) * Math.sin(i * 0.037 - now * 0.00023);
+			const flow = 1 + 0.7 * Math.sin(i * 0.09 + now * 0.0004) * Math.sin(i * 0.037 - now * 0.00023);
 			let h = heights[i];
-			if (h < cap) h = Math.min(cap, h + GROWTH_PER_SEC * profile[i] * gust * (dt / 60));
+			if (h < cap) h = Math.min(cap, h + GROWTH_PER_SEC * profile[i] * flow * (dt / 60));
 			else if (h > cap) h = Math.max(cap, h - SETTLE * dt);
 			// Round off sharp kinks only; broad mounds must keep their shape.
 			const bend = (heights[i - 1] ?? heights[i]) + (heights[i + 1] ?? heights[i]) - 2 * heights[i];
@@ -405,6 +500,9 @@
 		if (rafId) cancelAnimationFrame(rafId);
 		rafId = 0;
 		chunks = [];
+		flurryFlakes = [];
+		gust = null;
+		wind = 0;
 		ctx.clearRect(0, 0, width, height);
 		canvas.remove();
 		navCanvas.remove();
